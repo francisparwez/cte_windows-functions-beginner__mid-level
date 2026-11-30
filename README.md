@@ -178,10 +178,11 @@ Contains the solutions for the **Mid-Level CTE & Window Function practice questi
 
 - ✅ Question 11 — Highest Order Per Customer
 - ✅ Question 12 — Second Highest Order Per Customer
+- ✅ Question 13 — Customers With Above-Average Orders
 
 #### Currently working on
 
-- 🚧 Questions 13–20
+- 🚧 Questions 14–20
 
 ---
 
@@ -226,7 +227,7 @@ Contains the solutions for the **Mid-Level CTE & Window Function practice questi
 
 - [x] Question 11 — Highest Order Per Customer
 - [x] Question 12 — Second Highest Order Per Customer
-- [ ] Question 13 — Customers With Above-Average Orders
+- [x] Question 13 — Customers With Above-Average Orders
 - [ ] Question 14 — Order Difference From Previous Order
 - [ ] Question 15 — Top 2 Orders Per Customer
 - [ ] Question 16 — Running Percentage of Customer Spending
@@ -281,7 +282,7 @@ Topics include:
 
 ### Progress
 
-**2 / 10 completed — 20%**
+**3 / 10 completed — 30%**
 
 ---
 
@@ -736,6 +737,55 @@ Return the second order by position
 
 **Important distinction:** Because the implementation uses `ROW_NUMBER()`, it returns the second order by position, even if the highest amount is duplicated. It does not necessarily return the second-highest distinct amount. To return every order with the second-highest distinct amount, use `DENSE_RANK()` ordered by `amount DESC` without adding `order_id` to that ranking, then filter for rank `2`.
 
+### Question 13 — What Was Practiced?
+
+Question 13 focuses on identifying orders whose amounts are **greater than their respective customer's average order amount**.
+
+The solution uses a CTE with a windowed `AVG()`:
+
+```sql
+WITH customer_avg AS (
+    SELECT
+        c.customer_id,
+        o.order_id,
+        o.amount,
+        AVG(o.amount) OVER (
+            PARTITION BY c.customer_id
+        ) AS customer_avg
+    FROM customers c
+    JOIN orders o
+        ON c.customer_id = o.customer_id
+)
+SELECT
+    customer_id,
+    order_id,
+    amount,
+    customer_avg
+FROM customer_avg
+WHERE amount > customer_avg;
+```
+
+- `AVG(o.amount) OVER (PARTITION BY c.customer_id)` calculates the average order amount separately for each customer.
+- The window function preserves every individual order row while adding the customer's average.
+- The CTE makes the calculated `customer_avg` available to the outer query.
+- `WHERE amount > customer_avg` returns only orders that exceed their customer's average.
+
+The key mental model is:
+
+```text
+Calculate each customer's average order amount
+        ↓
+Keep each order alongside its customer's average
+        ↓
+Store the result in a CTE
+        ↓
+Filter where amount > customer_avg
+        ↓
+Return above-average orders
+```
+
+This is a reusable **CTE + Window Function + Filter** pattern for comparing individual records against a group-level benchmark. The outer query is needed because the window-function alias cannot be referenced directly in the `WHERE` clause of the same query that calculates it.
+
 ---
 
 ## Window Functions
@@ -845,7 +895,8 @@ CTE + Window Function
 | Beginner Question 10      | ✅ Complete    |
 | Mid-Level Question 11     | ✅ Complete    |
 | Mid-Level Question 12     | ✅ Complete    |
-| Mid-Level Questions 13–20 | 🚧 Not Started |
+| Mid-Level Question 13     | ✅ Complete    |
+| Mid-Level Questions 14–20 | 🚧 Not Started |
 
 ---
 
@@ -876,4 +927,4 @@ By completing this project, the following SQL skills will be demonstrated:
 
 **CTE & Window Function Practice: IN PROGRESS 🚧**
 
-> Next step: Continue with **Question 13 — Customers With Above-Average Orders**.
+> Next step: Continue with **Question 14 — Order Difference From Previous Order**.

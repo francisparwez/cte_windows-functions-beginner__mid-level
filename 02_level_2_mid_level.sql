@@ -63,3 +63,37 @@ SELECT customer_id, order_id, amount
 FROM ranked_customer
 WHERE
     row_num = 2
+
+-- 13 Customers With Above-Average Orders
+-- Find orders whose amount is greater than that customer's average order amount.
+-- Example:
+-- customer_id | order_id | amount | customer_avg
+-- Then return only orders where:
+-- amount > customer_avg
+-- Recommended structure:
+-- CTE
+-- ↓
+-- Window Function
+-- ↓
+-- Filter
+-- This is a very common analytics pattern.
+
+USE CTE_WindowFunctions_Practice;
+
+WITH
+    customer_avg AS (
+        SELECT c.customer_id, o.order_id, o.amount, AVG(o.amount) OVER (
+                PARTITION BY
+                    c.customer_id
+            ) AS customer_avg
+        FROM customers c
+            JOIN orders o ON c.customer_id = o.customer_id
+    )
+SELECT
+    customer_id,
+    order_id,
+    amount,
+    customer_avg
+FROM customer_avg
+WHERE
+    amount > customer_avg
