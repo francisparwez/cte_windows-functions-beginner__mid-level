@@ -97,3 +97,44 @@ SELECT
 FROM customer_avg
 WHERE
     amount > customer_avg
+
+-- 14 Order Difference From Previous Order
+
+-- For every customer, calculate:
+--     current order amount
+--     -
+--     previous order amount
+--     Example:
+--         800 - 500 = 300
+--         300 - 800 = -500
+-- Output:
+--     customer_id
+--     order_id
+--     amount
+--     previous_amount
+--     difference
+-- Skills:
+--     LAG()
+--     calculated columns
+
+USE CTE_WindowFunctions_Practice;
+
+SELECT
+    customer_id,
+    order_id,
+    amount,
+    LAG(amount, 1, 0) OVER (
+        PARTITION BY
+            customer_id
+        ORDER BY order_date, order_id
+    ) AS previous_amount,
+    amount - LAG(amount, 1, 0) OVER (
+        PARTITION BY
+            customer_id
+        ORDER BY order_date, order_id
+    ) AS difference
+FROM orders
+ORDER BY
+    customer_id,
+    order_date,
+    order_id;

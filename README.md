@@ -179,10 +179,11 @@ Contains the solutions for the **Mid-Level CTE & Window Function practice questi
 - ✅ Question 11 — Highest Order Per Customer
 - ✅ Question 12 — Second Highest Order Per Customer
 - ✅ Question 13 — Customers With Above-Average Orders
+- ✅ Question 14 — Order Difference From Previous Order
 
 #### Currently working on
 
-- 🚧 Questions 14–20
+- 🚧 Questions 15–20
 
 ---
 
@@ -228,7 +229,7 @@ Contains the solutions for the **Mid-Level CTE & Window Function practice questi
 - [x] Question 11 — Highest Order Per Customer
 - [x] Question 12 — Second Highest Order Per Customer
 - [x] Question 13 — Customers With Above-Average Orders
-- [ ] Question 14 — Order Difference From Previous Order
+- [x] Question 14 — Order Difference From Previous Order
 - [ ] Question 15 — Top 2 Orders Per Customer
 - [ ] Question 16 — Running Percentage of Customer Spending
 - [ ] Question 17 — Compare Each Order With Previous Order
@@ -282,7 +283,7 @@ Topics include:
 
 ### Progress
 
-**3 / 10 completed — 30%**
+**4 / 10 completed — 40%**
 
 ---
 
@@ -786,6 +787,54 @@ Return above-average orders
 
 This is a reusable **CTE + Window Function + Filter** pattern for comparing individual records against a group-level benchmark. The outer query is needed because the window-function alias cannot be referenced directly in the `WHERE` clause of the same query that calculates it.
 
+### Question 14 — What Was Practiced?
+
+Question 14 focuses on calculating the **difference between each order and the customer's previous order amount**.
+
+The solution uses `LAG()` twice: once to return the previous amount and again to calculate the difference.
+
+```sql
+SELECT
+    customer_id,
+    order_id,
+    amount,
+    LAG(amount, 1, 0) OVER (
+        PARTITION BY customer_id
+        ORDER BY order_date, order_id
+    ) AS previous_amount,
+    amount - LAG(amount, 1, 0) OVER (
+        PARTITION BY customer_id
+        ORDER BY order_date, order_id
+    ) AS difference
+FROM orders
+ORDER BY
+    customer_id,
+    order_date,
+    order_id;
+```
+
+- `PARTITION BY customer_id` keeps each customer's order history separate.
+- `ORDER BY order_date, order_id` defines the chronological order sequence and uses `order_id` as a tie-breaker.
+- `LAG(amount, 1, 0)` retrieves the preceding order amount. The third argument, `0`, is the default returned when no previous row exists.
+- `amount - previous_amount` calculates the change from the previous order. A positive result means the current order is larger; a negative result means it is smaller.
+- The final `ORDER BY` controls how the result rows are displayed.
+
+The key mental model is:
+
+```text
+Separate orders by customer
+        ↓
+Arrange each customer's orders chronologically
+        ↓
+Retrieve the previous order amount with LAG()
+        ↓
+Subtract previous_amount from the current amount
+        ↓
+Display the difference for each order
+```
+
+**Important distinction:** Because the query supplies `0` as the default value in `LAG()`, the first order for each customer has `previous_amount = 0`, so its `difference` equals the full current order amount. If the default argument were omitted, the first order's previous amount and difference would be `NULL`.
+
 ---
 
 ## Window Functions
@@ -896,7 +945,8 @@ CTE + Window Function
 | Mid-Level Question 11     | ✅ Complete    |
 | Mid-Level Question 12     | ✅ Complete    |
 | Mid-Level Question 13     | ✅ Complete    |
-| Mid-Level Questions 14–20 | 🚧 Not Started |
+| Mid-Level Question 14     | ✅ Complete    |
+| Mid-Level Questions 15–20 | 🚧 Not Started |
 
 ---
 
@@ -927,4 +977,4 @@ By completing this project, the following SQL skills will be demonstrated:
 
 **CTE & Window Function Practice: IN PROGRESS 🚧**
 
-> Next step: Continue with **Question 14 — Order Difference From Previous Order**.
+> Next step: Continue with **Question 15 — Top 2 Orders Per Customer**.
