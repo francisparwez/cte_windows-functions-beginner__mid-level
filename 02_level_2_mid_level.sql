@@ -138,3 +138,39 @@ ORDER BY
     customer_id,
     order_date,
     order_id;
+
+-- 15. Top 2 Orders Per Customer
+-- Return the top 2 highest-value orders for every customer.
+-- Not:
+--     Top 2 orders overall.
+-- But:
+--     Top 2 orders inside each customer.
+--     This distinction is extremely important.
+-- Think:
+--     PARTITION BY customer_id
+
+USE CTE_WindowFunctions_Practice;
+
+WITH
+    RankedOrder AS (
+        SELECT
+            customer_id,
+            order_id,
+            order_date,
+            amount,
+            ROW_NUMBER() OVER (
+                PARTITION BY
+                    customer_id
+                ORDER BY amount DESC, order_date DESC
+            ) AS rn
+        FROM orders
+    )
+SELECT
+    customer_id,
+    order_id,
+    order_date,
+    amount
+FROM RankedOrder
+WHERE
+    rn <= 2
+ORDER BY customer_id, rn;

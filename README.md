@@ -180,10 +180,11 @@ Contains the solutions for the **Mid-Level CTE & Window Function practice questi
 - ✅ Question 12 — Second Highest Order Per Customer
 - ✅ Question 13 — Customers With Above-Average Orders
 - ✅ Question 14 — Order Difference From Previous Order
+- ✅ Question 15 — Top 2 Orders Per Customer
 
 #### Currently working on
 
-- 🚧 Questions 15–20
+- 🚧 Questions 16–20
 
 ---
 
@@ -230,7 +231,7 @@ Contains the solutions for the **Mid-Level CTE & Window Function practice questi
 - [x] Question 12 — Second Highest Order Per Customer
 - [x] Question 13 — Customers With Above-Average Orders
 - [x] Question 14 — Order Difference From Previous Order
-- [ ] Question 15 — Top 2 Orders Per Customer
+- [x] Question 15 — Top 2 Orders Per Customer
 - [ ] Question 16 — Running Percentage of Customer Spending
 - [ ] Question 17 — Compare Each Order With Previous Order
 - [ ] Question 18 — Latest Order vs Largest Order
@@ -283,7 +284,7 @@ Topics include:
 
 ### Progress
 
-**4 / 10 completed — 40%**
+**5 / 10 completed — 50%**
 
 ---
 
@@ -835,6 +836,58 @@ Display the difference for each order
 
 **Important distinction:** Because the query supplies `0` as the default value in `LAG()`, the first order for each customer has `previous_amount = 0`, so its `difference` equals the full current order amount. If the default argument were omitted, the first order's previous amount and difference would be `NULL`.
 
+### Question 15 — What Was Practiced?
+
+Question 15 focuses on returning the **two highest-value orders for every customer**, rather than the two highest-value orders across the entire table.
+
+The solution uses a CTE with `ROW_NUMBER()`:
+
+```sql
+WITH RankedOrder AS (
+    SELECT
+        customer_id,
+        order_id,
+        order_date,
+        amount,
+        ROW_NUMBER() OVER (
+            PARTITION BY customer_id
+            ORDER BY amount DESC, order_date DESC
+        ) AS rn
+    FROM orders
+)
+SELECT
+    customer_id,
+    order_id,
+    order_date,
+    amount
+FROM RankedOrder
+WHERE rn <= 2
+ORDER BY customer_id, rn;
+```
+
+- `PARTITION BY customer_id` restarts row numbering for each customer.
+- `ORDER BY amount DESC` places each customer's highest-value order first.
+- `order_date DESC` is the secondary ordering criterion when order amounts are equal.
+- `ROW_NUMBER()` assigns a unique position to each order within its customer's partition.
+- `WHERE rn <= 2` keeps the first two ranked orders for each customer.
+- The final `ORDER BY customer_id, rn` displays each customer's selected orders together in rank order.
+
+The key mental model is:
+
+```text
+Separate orders by customer
+        ↓
+Sort each customer's orders by amount, highest first
+        ↓
+Assign row numbers within each customer
+        ↓
+Keep rn <= 2
+        ↓
+Return up to two highest-value orders per customer
+```
+
+**Important distinction:** `PARTITION BY customer_id` makes this a **Top 2 per customer** problem. Without it, `ROW_NUMBER()` would rank all orders together and return only the top two orders overall. Because the implementation uses `ROW_NUMBER()`, it returns at most two rows per customer, even when multiple orders tie. The secondary `order_date DESC` ordering helps determine which tied order is placed first; if both amount and date can tie, adding a unique column such as `order_id` would make the ordering fully deterministic.
+
 ---
 
 ## Window Functions
@@ -946,7 +999,8 @@ CTE + Window Function
 | Mid-Level Question 12     | ✅ Complete    |
 | Mid-Level Question 13     | ✅ Complete    |
 | Mid-Level Question 14     | ✅ Complete    |
-| Mid-Level Questions 15–20 | 🚧 Not Started |
+| Mid-Level Question 15     | ✅ Complete    |
+| Mid-Level Questions 16–20 | 🚧 Not Started |
 
 ---
 
@@ -977,4 +1031,4 @@ By completing this project, the following SQL skills will be demonstrated:
 
 **CTE & Window Function Practice: IN PROGRESS 🚧**
 
-> Next step: Continue with **Question 15 — Top 2 Orders Per Customer**.
+> Next step: Continue with **Question 16 — Running Percentage of Customer Spending**.
