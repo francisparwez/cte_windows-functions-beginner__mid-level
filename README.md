@@ -181,10 +181,11 @@ Contains the solutions for the **Mid-Level CTE & Window Function practice questi
 - ✅ Question 13 — Customers With Above-Average Orders
 - ✅ Question 14 — Order Difference From Previous Order
 - ✅ Question 15 — Top 2 Orders Per Customer
+- ✅ Question 16 — Running Percentage of Customer Spending
 
 #### Currently working on
 
-- 🚧 Questions 16–20
+- 🚧 Questions 17–20
 
 ---
 
@@ -232,7 +233,7 @@ Contains the solutions for the **Mid-Level CTE & Window Function practice questi
 - [x] Question 13 — Customers With Above-Average Orders
 - [x] Question 14 — Order Difference From Previous Order
 - [x] Question 15 — Top 2 Orders Per Customer
-- [ ] Question 16 — Running Percentage of Customer Spending
+- [x] Question 16 — Running Percentage of Customer Spending
 - [ ] Question 17 — Compare Each Order With Previous Order
 - [ ] Question 18 — Latest Order vs Largest Order
 - [ ] Question 19 — Monthly Sales + Month-over-Month Change
@@ -284,7 +285,7 @@ Topics include:
 
 ### Progress
 
-**5 / 10 completed — 50%**
+**6 / 10 completed — 60%**
 
 ---
 
@@ -888,6 +889,65 @@ Return up to two highest-value orders per customer
 
 **Important distinction:** `PARTITION BY customer_id` makes this a **Top 2 per customer** problem. Without it, `ROW_NUMBER()` would rank all orders together and return only the top two orders overall. Because the implementation uses `ROW_NUMBER()`, it returns at most two rows per customer, even when multiple orders tie. The secondary `order_date DESC` ordering helps determine which tied order is placed first; if both amount and date can tie, adding a unique column such as `order_id` would make the ordering fully deterministic.
 
+### Question 16 — What Was Practiced?
+
+Question 16 focuses on calculating each customer's **cumulative spending as a percentage of their total spending**, for every order in chronological order.
+
+The solution uses a CTE with two windowed `SUM()` calculations:
+
+```sql
+WITH CustomerSpending AS (
+    SELECT
+        customer_id,
+        order_id,
+        order_date,
+        amount,
+        SUM(amount) OVER (
+            PARTITION BY customer_id
+            ORDER BY order_date, order_id
+            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS running_spending,
+        SUM(amount) OVER (
+            PARTITION BY customer_id
+        ) AS total_customer_spending
+    FROM orders
+)
+SELECT
+    customer_id,
+    order_id,
+    order_date,
+    running_spending,
+    total_customer_spending,
+    CAST(
+        running_spending * 100.0 / total_customer_spending AS DECIMAL(5, 2)
+    ) AS running_percentage
+FROM CustomerSpending
+ORDER BY customer_id, order_date, order_id;
+```
+
+- `PARTITION BY customer_id` calculates spending separately for each customer.
+- `ORDER BY order_date, order_id` processes orders chronologically, using `order_id` as a tie-breaker.
+- `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` makes the first `SUM()` a running total from the customer's first order through the current order.
+- The second `SUM(amount) OVER (PARTITION BY customer_id)` calculates the customer's full spending total and repeats it on each order row.
+- `running_spending * 100.0 / total_customer_spending` converts the cumulative share into a percentage; `100.0` ensures decimal arithmetic, and `DECIMAL(5, 2)` displays two decimal places.
+- The CTE makes both calculated window values available to the outer query, where the percentage is calculated without collapsing the individual order rows.
+
+The key mental model is:
+
+```text
+Calculate each customer's running spending
+        ↓
+Calculate each customer's total spending
+        ↓
+Divide running spending by total spending
+        ↓
+Multiply by 100 and round to two decimal places
+        ↓
+Show the cumulative percentage for every order
+```
+
+The running percentage increases as each customer places orders and reaches **100% on that customer's final order**.
+
 ---
 
 ## Window Functions
@@ -1000,7 +1060,8 @@ CTE + Window Function
 | Mid-Level Question 13     | ✅ Complete    |
 | Mid-Level Question 14     | ✅ Complete    |
 | Mid-Level Question 15     | ✅ Complete    |
-| Mid-Level Questions 16–20 | 🚧 Not Started |
+| Mid-Level Question 16     | ✅ Complete    |
+| Mid-Level Questions 17–20 | 🚧 Not Started |
 
 ---
 
@@ -1031,4 +1092,4 @@ By completing this project, the following SQL skills will be demonstrated:
 
 **CTE & Window Function Practice: IN PROGRESS 🚧**
 
-> Next step: Continue with **Question 16 — Running Percentage of Customer Spending**.
+> Next step: Continue with **Question 17 — Compare Each Order With Previous Order**.

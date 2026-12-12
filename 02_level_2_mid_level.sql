@@ -174,3 +174,58 @@ FROM RankedOrder
 WHERE
     rn <= 2
 ORDER BY customer_id, rn;
+
+-- 16. Running Percentage of Customer Spending
+-- For each order, calculate:
+--     running customer spending
+--     /
+--     total customer spending
+--     × 100
+-- Example:
+--     Customer 1
+--     500 → 31.25%
+--     1300 → 81.25%
+--     1600 → 100%
+-- Skills:
+--     SUM() OVER
+--     partitioning
+--     ordering
+--     combining window functions
+
+USE CTE_WindowFunctions_Practice;
+
+WITH
+    CustomerSpending AS (
+        SELECT
+            customer_id,
+            order_id,
+            order_date,
+            amount,
+            SUM(amount) OVER (
+                PARTITION BY
+                    customer_id
+                ORDER BY
+                    order_date,
+                    order_id ROWS BETWEEN UNBOUNDED PRECEDING
+                    AND CURRENT ROW
+            ) AS running_spending,
+            SUM(amount) OVER (
+                PARTITION BY
+                    customer_id
+            ) AS total_customer_spending
+        FROM orders
+    )
+SELECT
+    customer_id,
+    order_id,
+    order_date,
+    running_spending,
+    total_customer_spending,
+    CAST(
+        running_spending * 100.0 / total_customer_spending AS DECIMAL(5, 2)
+    ) AS running_percentage
+FROM CustomerSpending
+ORDER BY
+    customer_id,
+    order_date,
+    order_id;
