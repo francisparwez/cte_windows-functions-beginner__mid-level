@@ -229,3 +229,67 @@ ORDER BY
     customer_id,
     order_date,
     order_id;
+
+-- 17. Compare Each Order With
+-- Customer's Previous Order
+-- Return:
+--     customer_id
+--     order_id
+--     order_date
+--     amount
+--     previous_amount
+--     percentage_change
+-- For example:
+--     Previous = 500
+--     Current = 800
+
+--     Percentage change =
+--     (800 - 500) / 500 × 100
+-- Skills:
+-- LAG() + calculations.
+-- This is a very realistic data analyst interview problem.
+
+USE CTE_WindowFunctions_Practice;
+
+WITH
+    OrderHistory AS (
+        SELECT
+            customer_id,
+            order_id,
+            order_date,
+            amount,
+            LAG(amount) OVER (
+                PARTITION BY
+                    customer_id
+                ORDER BY order_date, order_id
+            ) AS previous_amount
+        FROM orders
+    )
+SELECT
+    customer_id,
+    order_id,
+    order_date,
+    amount,
+    COALESCE(
+        CAST(
+            previous_amount AS VARCHAR(20)
+        ),
+        'N/A'
+    ) AS previous_amount,
+    CASE
+        WHEN previous_amount IS NULL
+        OR previous_amount = 0 THEN 'N/A'
+        ELSE CONCAT(
+            CAST(
+                CAST(
+                    (amount - previous_amount) * 100.0 / previous_amount AS DECIMAL(10, 2)
+                ) AS VARCHAR(20)
+            ),
+            '%'
+        )
+    END AS percentage_change
+FROM OrderHistory
+ORDER BY
+    customer_id,
+    order_date,
+    order_id;

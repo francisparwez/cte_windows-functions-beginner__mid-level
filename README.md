@@ -182,10 +182,11 @@ Contains the solutions for the **Mid-Level CTE & Window Function practice questi
 - ✅ Question 14 — Order Difference From Previous Order
 - ✅ Question 15 — Top 2 Orders Per Customer
 - ✅ Question 16 — Running Percentage of Customer Spending
+- ✅ Question 17 — Compare Each Order With Previous Order
 
 #### Currently working on
 
-- 🚧 Questions 17–20
+- 🚧 Questions 18–20
 
 ---
 
@@ -234,7 +235,7 @@ Contains the solutions for the **Mid-Level CTE & Window Function practice questi
 - [x] Question 14 — Order Difference From Previous Order
 - [x] Question 15 — Top 2 Orders Per Customer
 - [x] Question 16 — Running Percentage of Customer Spending
-- [ ] Question 17 — Compare Each Order With Previous Order
+- [x] Question 17 — Compare Each Order With Previous Order
 - [ ] Question 18 — Latest Order vs Largest Order
 - [ ] Question 19 — Monthly Sales + Month-over-Month Change
 - [ ] Question 20 — Customer Ranking + Top Customers
@@ -285,7 +286,7 @@ Topics include:
 
 ### Progress
 
-**6 / 10 completed — 60%**
+**7 / 10 completed — 70%**
 
 ---
 
@@ -948,6 +949,76 @@ Show the cumulative percentage for every order
 
 The running percentage increases as each customer places orders and reaches **100% on that customer's final order**.
 
+### Question 17 — What Was Practiced?
+
+Question 17 focuses on calculating the **percentage change between each order and the customer's previous order amount**.
+
+The solution uses a CTE with `LAG()` to retrieve the previous order amount, then calculates the percentage change in the outer query:
+
+```sql
+WITH OrderHistory AS (
+    SELECT
+        customer_id,
+        order_id,
+        order_date,
+        amount,
+        LAG(amount) OVER (
+            PARTITION BY customer_id
+            ORDER BY order_date, order_id
+        ) AS previous_amount
+    FROM orders
+)
+SELECT
+    customer_id,
+    order_id,
+    order_date,
+    amount,
+    COALESCE(
+        CAST(previous_amount AS VARCHAR(20)),
+        'N/A'
+    ) AS previous_amount,
+    CASE
+        WHEN previous_amount IS NULL OR previous_amount = 0
+            THEN 'N/A'
+        ELSE CONCAT(
+            CAST(
+                CAST(
+                    (amount - previous_amount) * 100.0 / previous_amount
+                    AS DECIMAL(10, 2)
+                ) AS VARCHAR(20)
+            ),
+            '%'
+        )
+    END AS percentage_change
+FROM OrderHistory
+ORDER BY customer_id, order_date, order_id;
+```
+
+- `PARTITION BY customer_id` keeps each customer's order history separate.
+- `ORDER BY order_date, order_id` establishes the chronological sequence and uses `order_id` as a tie-breaker.
+- `LAG(amount)` retrieves the previous order amount for the same customer.
+- `(amount - previous_amount) * 100.0 / previous_amount` calculates the percentage change from the previous order.
+- `NULLIF` is not required here because the `CASE` expression checks for a missing or zero previous amount before performing the division.
+- `COALESCE()` displays `N/A` when no previous order exists, while the `CASE` expression displays `N/A` when the previous amount is missing or zero.
+- Valid percentage changes are converted to text and displayed with a `%` suffix. Consequently, `previous_amount` and `percentage_change` are display-oriented text columns in this result.
+
+The key mental model is:
+
+```text
+Separate orders by customer
+        ↓
+Arrange each customer's orders chronologically
+        ↓
+Retrieve the previous amount with LAG()
+        ↓
+Calculate (current amount - previous amount)
+        ÷ previous amount × 100
+        ↓
+Display the percentage change
+```
+
+The first order for each customer has no previous order, so its previous amount and percentage change are displayed as `N/A`. A zero previous amount is also handled as `N/A` to avoid division by zero.
+
 ---
 
 ## Window Functions
@@ -1061,7 +1132,8 @@ CTE + Window Function
 | Mid-Level Question 14     | ✅ Complete    |
 | Mid-Level Question 15     | ✅ Complete    |
 | Mid-Level Question 16     | ✅ Complete    |
-| Mid-Level Questions 17–20 | 🚧 Not Started |
+| Mid-Level Question 17     | ✅ Complete    |
+| Mid-Level Questions 18–20 | 🚧 Not Started |
 
 ---
 
@@ -1092,4 +1164,4 @@ By completing this project, the following SQL skills will be demonstrated:
 
 **CTE & Window Function Practice: IN PROGRESS 🚧**
 
-> Next step: Continue with **Question 17 — Compare Each Order With Previous Order**.
+> Next step: Continue with **Question 18 — Latest Order vs Largest Order**.
