@@ -183,10 +183,11 @@ Contains the solutions for the **Mid-Level CTE & Window Function practice questi
 - ✅ Question 15 — Top 2 Orders Per Customer
 - ✅ Question 16 — Running Percentage of Customer Spending
 - ✅ Question 17 — Compare Each Order With Previous Order
+- ✅ Question 18 — Latest Order vs Largest Order
 
 #### Currently working on
 
-- 🚧 Questions 18–20
+- 🚧 Questions 19–20
 
 ---
 
@@ -236,7 +237,7 @@ Contains the solutions for the **Mid-Level CTE & Window Function practice questi
 - [x] Question 15 — Top 2 Orders Per Customer
 - [x] Question 16 — Running Percentage of Customer Spending
 - [x] Question 17 — Compare Each Order With Previous Order
-- [ ] Question 18 — Latest Order vs Largest Order
+- [x] Question 18 — Latest Order vs Largest Order
 - [ ] Question 19 — Monthly Sales + Month-over-Month Change
 - [ ] Question 20 — Customer Ranking + Top Customers
 
@@ -286,7 +287,7 @@ Topics include:
 
 ### Progress
 
-**7 / 10 completed — 70%**
+**8 / 10 completed — 80%**
 
 ---
 
@@ -1019,6 +1020,79 @@ Display the percentage change
 
 The first order for each customer has no previous order, so its previous amount and percentage change are displayed as `N/A`. A zero previous amount is also handled as `N/A` to avoid division by zero.
 
+### Question 18 — What Was Practiced?
+
+Question 18 focuses on identifying customers whose **latest order is also their largest order**.
+
+The solution uses two CTEs, each ranking a customer's orders for a different purpose:
+
+```sql
+WITH LatestOrders AS (
+    SELECT
+        customer_id,
+        order_id,
+        order_date,
+        amount,
+        ROW_NUMBER() OVER (
+            PARTITION BY customer_id
+            ORDER BY order_date DESC, order_id DESC
+        ) AS date_rank
+    FROM orders
+),
+LargestOrders AS (
+    SELECT
+        customer_id,
+        order_id,
+        amount,
+        ROW_NUMBER() OVER (
+            PARTITION BY customer_id
+            ORDER BY amount DESC, order_date DESC, order_id ASC
+        ) AS amount_rank
+    FROM orders
+)
+SELECT
+    c.customer_id,
+    c.customer_name,
+    lo.order_id AS latest_and_largest_order_id,
+    lo.order_date,
+    lo.amount
+FROM LatestOrders lo
+JOIN LargestOrders lgo
+    ON lo.customer_id = lgo.customer_id
+JOIN customers c
+    ON lo.customer_id = c.customer_id
+WHERE
+    lo.date_rank = 1
+    AND lgo.amount_rank = 1
+    AND lo.order_id = lgo.order_id
+ORDER BY c.customer_id;
+```
+
+- `LatestOrders` uses `ROW_NUMBER()` to rank each customer's orders by date, newest first.
+- `LargestOrders` uses `ROW_NUMBER()` to rank each customer's orders by amount, highest first.
+- `PARTITION BY customer_id` restarts each ranking for every customer.
+- The secondary ordering columns provide tie-breaking rules.
+- The final query joins the two ranked CTEs and returns customers only when the order ranked first by date is also the order ranked first by amount.
+- The join to `customers` retrieves the customer's name.
+
+The key mental model is:
+
+```text
+CTE 1: Rank each customer's orders by latest date
+                    ↓
+CTE 2: Rank each customer's orders by largest amount
+                    ↓
+Keep the first-ranked order from each CTE
+                    ↓
+Compare their order_id values
+                    ↓
+Return customers where both order IDs match
+```
+
+**SQL Server syntax note:** The uploaded SQL file contains standalone `ORDER BY` clauses inside both CTE definitions. These are not permitted in a CTE unless used with a construct such as `TOP` or `OFFSET`. The ordering is already defined inside each `ROW_NUMBER() OVER()` expression, so remove those two standalone `ORDER BY` clauses. Also include `order_id` in the `LargestOrders` window ordering as shown above to make the ranking deterministic when amount and order date are tied.
+
+This exercise demonstrates how multiple CTEs can separate business logic into clear stages before comparing the results.
+
 ---
 
 ## Window Functions
@@ -1133,7 +1207,8 @@ CTE + Window Function
 | Mid-Level Question 15     | ✅ Complete    |
 | Mid-Level Question 16     | ✅ Complete    |
 | Mid-Level Question 17     | ✅ Complete    |
-| Mid-Level Questions 18–20 | 🚧 Not Started |
+| Mid-Level Question 18     | ✅ Complete    |
+| Mid-Level Questions 19–20 | 🚧 Not Started |
 
 ---
 
@@ -1164,4 +1239,4 @@ By completing this project, the following SQL skills will be demonstrated:
 
 **CTE & Window Function Practice: IN PROGRESS 🚧**
 
-> Next step: Continue with **Question 18 — Latest Order vs Largest Order**.
+> Next step: Continue with **Question 19 — Monthly Sales + Month-over-Month Change**.

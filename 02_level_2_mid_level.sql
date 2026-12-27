@@ -293,3 +293,66 @@ ORDER BY
     customer_id,
     order_date,
     order_id;
+
+-- 18. Find Customers Whose Latest Order
+-- Is Their Largest
+-- For every customer:
+--     1. Find their latest order.
+--     2. Find their largest order.
+--     3. Compare them.
+--     4. Return customers where they are the same order.
+--     This one requires you to think in multiple stages.
+--     A possible mental structure:
+--         CTE 1
+--         Find latest order
+--         ↓
+--         CTE 2
+--         Find largest order
+--         ↓
+--         Compare
+--     You can also solve it differently.
+--     The important thing is understanding why multiple CTEs might be useful.
+
+USE CTE_WindowFunctions_Practice;
+
+WITH
+    LatestOrders AS (
+        SELECT
+            customer_id,
+            order_id,
+            order_date,
+            amount,
+            ROW_NUMBER() OVER (
+                PARTITION BY
+                    customer_id
+                ORDER BY order_date DESC, order_id DESC
+            ) AS date_rank
+        FROM orders
+    ),
+    LargestOrders AS (
+        SELECT
+            customer_id,
+            order_id,
+            amount,
+            ROW_NUMBER() OVER (
+                PARTITION BY
+                    customer_id
+                ORDER BY amount DESC, order_date DESC
+            ) AS amount_rank
+        FROM orders
+    )
+SELECT
+    c.customer_id,
+    c.customer_name,
+    lo.order_id AS latest_and_largest_order_id,
+    lo.order_date,
+    lo.amount
+FROM
+    LatestOrders lo
+    JOIN LargestOrders lgo ON lo.customer_id = lgo.customer_id
+    JOIN customers c ON lo.customer_id = c.customer_id
+WHERE
+    lo.date_rank = 1
+    AND lgo.amount_rank = 1
+    AND lo.order_id = lgo.order_id
+ORDER BY c.customer_id;
